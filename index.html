@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Messenger Clone - VS Code</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      overflow: hidden;
+    }
+    .container {
+      display: flex;
+      height: 100vh;
+      max-width: 1200px;
+      margin: 0 auto;
+      background: white;
+      box-shadow: 0 0 50px rgba(0,0,0,0.2);
+    }
+    .sidebar {
+      width: 300px;
+      background: #f8f9fa;
+      border-right: 1px solid #e9ecef;
+      display: flex;
+      flex-direction: column;
+    }
+    .main-chat {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .chat-header {
+      padding: 1rem 1.5rem;
+      background: #f0f2f5;
+      border-bottom: 1px solid #e4e6ea;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .online-count {
+      background: #42c669;
+      color: white;
+      padding: 0.4rem 1rem;
+      border-radius: 20px;
+      font-size: 0.9rem;
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem;
+      background: #f0f2f5;
+    }
+    .message {
+      display: flex;
+      margin-bottom: 1.5rem;
+      animation: slideIn 0.3s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .message-content {
+      max-width: 70%;
+      padding: 1rem 1.5rem;
+      border-radius: 18px;
+    }
+    .message.sent .message-content {
+      background: #0084ff;
+      color: white;
+      margin-left: auto;
+      border-bottom-right-radius: 4px;
+    }
+    .message.received .message-content {
+      background: white;
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .username {
+      font-weight: 600;
+      font-size: 0.85rem;
+      margin-bottom: 0.3rem;
+      opacity: 0.9;
+    }
+    .text {
+      font-size: 1rem;
+      line-height: 1.4;
+    }
+    .time {
+      font-size: 0.75rem;
+      opacity: 0.7;
+      margin-top: 0.3rem;
+    }
+    .input-area {
+      padding: 1.5rem;
+      background: white;
+      border-top: 1px solid #e4e6ea;
+      display: flex;
+      gap: 1rem;
+    }
+    #messageInput {
+      flex: 1;
+      padding: 1rem 1.5rem;
+      border: 1px solid #e4e6ea;
+      border-radius: 25px;
+      outline: none;
+      font-size: 1rem;
+    }
+    #messageInput:focus {
+      border-color: #0084ff;
+      box-shadow: 0 0 0 3px rgba(0,132,255,0.1);
+    }
+    #sendBtn {
+      padding: 1rem 2rem;
+      background: #0084ff;
+      color: white;
+      border: none;
+      border-radius: 25px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #sendBtn:hover {
+      background: #0066cc;
+    }
+    .users-list {
+      padding: 1rem;
+      border-top: 1px solid #e9ecef;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .user {
+      display: flex;
+      align-items: center;
+      padding: 0.5rem;
+      margin-bottom: 0.5rem;
+      background: white;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .user-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #0084ff;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 0.75rem;
+      font-weight: bold;
+    }
+    .login-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .login-box {
+      background: white;
+      padding: 3rem;
+      border-radius: 20px;
+      text-align: center;
+      max-width: 400px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    .login-input {
+      width: 100%;
+      padding: 1.2rem 1.5rem;
+      font-size: 1.1rem;
+      border: 2px solid #e9ecef;
+      border-radius: 12px;
+      margin-bottom: 1.5rem;
+      outline: none;
+    }
+    .login-input:focus {
+      border-color: #0084ff;
+    }
+    .join-btn {
+      width: 100%;
+      padding: 1.2rem;
+      background: #25D366;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .join-btn:hover {
+      background: #20b954;
+    }
+    @media (max-width: 768px) {
+      .sidebar { width: 100%; max-height: 30vh; }
+      .message-content { max-width: 85%; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Login Overlay -->
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-box">
+      <div style="font-size: 4rem; margin-bottom: 1rem;">💬</div>
+      <h2 style="margin-bottom: 1.5rem; color: #333;">Welcome to Messenger</h2>
+      <input type="text" id="usernameInput" class="login-input" placeholder="Enter your name" maxlength="15">
+      <button id="joinBtn" class="join-btn">Join Chat</button>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="appContainer" class="container" style="display: none;">
+    <div class="sidebar">
+      <div class="chat-header">
+        <div class="online-count" id="onlineCount">1 online</div>
+      </div>
+      <div class="users-list" id="usersList"></div>
+    </div>
+    <div class="main-chat">
+      <div class="chat-header">
+        <div style="font-weight: 600; color: #65676b;">Group Chat</div>
+      </div>
+      <div class="messages" id="messages"></div>
+      <div class="input-area">
+        <input type="text" id="messageInput" placeholder="Type a message...">
+        <button id="sendBtn">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PeerJS CDN for P2P (no server needed!) -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <script>
+    class VSCMessenger {
+      constructor() {
+        this.username = '';
+        this.peers = new Map();
+        this.messages = [];
+        this.userId = Math.random().toString(36).substr(2, 9);
+        this.peer = null;
+        this.init();
+      }
+
+      init() {
+        this.bindEvents();
+        this.showLogin();
+      }
+
+      bindEvents() {
+        document.getElementById('joinBtn').onclick = () => this.joinChat();
+        document.getElementById('usernameInput').onkeypress = (e) => {
+          if (e.key === 'Enter') this.joinChat();
+        };
+        document.getElementById('sendBtn').onclick = () => this.sendMessage();
+        document.getElementById('messageInput').onkeypress = (e) => {
+          if (e.key === 'Enter') this.sendMessage();
+        };
+      }
+
+      joinChat() {
+        this.username = document.getElementById('usernameInput').value.trim();
+        if (this.username) {
+          this.hideLogin();
+          this.initPeerJS();
+          this.addMessage('system', `${this.username} joined the chat!`);
+          this.updateOnlineCount(1);
+        }
+      }
+
+      initPeerJS() {
+        this.peer = new Peer(this.userId, {
+          host: 'peerjs-server.herokuapp.com',
+          secure: true,
+          config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+        });
+
+        this.peer.on('open', (id) => {
+          console.log('My peer ID is: ' + id);
+          // Auto-connect to demo room (in real app, use signaling server)
+          setTimeout(() => this.broadcastUserInfo(), 1000);
+        });
+
+        this.peer.on('connection', (conn) => {
+          this.handlePeerConnection(conn);
+        });
+      }
+
+      broadcastUserInfo() {
+        // In real app: use Firebase/Supabase for signaling
+        // This simulates multi-user by storing in localStorage
+        const users = JSON.parse(localStorage.getItem('messengerUsers') || '[]');
+        if (!users.find(u => u.id === this.userId)) {
+          users.push({ id: this.userId, username: this.username });
+          localStorage.setItem('messengerUsers', JSON.stringify(users));
+          this.updateUsersList(users);
+          this.updateOnlineCount(users.length);
+        }
+      }
+
+      handlePeerConnection(conn) {
+        const peerId = conn.peer;
+        this.peers.set(peerId, conn);
+        
+        conn.on('data', (data) => {
+          if (data.type === 'message') {
+            this.addMessage(data.username, data.text, data.isOwn = false);
+          }
+        });
+
+        conn.on('open', () => {
+          // Send my info
+          conn.send({
+            type: 'userInfo',
+            username: this.username,
+            userId: this.userId
+          });
+        });
+      }
+
+      sendMessage() {
+        const input = document.getElementById('messageInput');
+        const text = input.value.trim();
+        if (text && this.username) {
+          this.addMessage(this.username, text, true);
+          input.value = '';
+          
+          // Broadcast to all peers
+          this.peers.forEach(peer => {
+            if (peer && peer.open) {
+              peer.send({
+                type: 'message',
+                username: this.username,
+                text: text,
+                timestamp: Date.now()
+              });
+            }
+          });
+        }
+      }
+
+      addMessage(username, text, isOwn = false) {
+        const message = {
+          username,
+          text,
+          timestamp: Date.now(),
+          isOwn
+        };
+        this.messages.push(message);
+        this.renderMessages();
+      }
+
+      renderMessages() {
+        const container = document.getElementById('messages');
+        container.innerHTML = this.messages.map(msg => `
+          <div class="message ${msg.isOwn ? 'sent' : 'received'}">
+            <div class="message-content">
+              <div class="username">${msg.username}</div>
+              <div class="text">${this.escapeHtml(msg.text)}</div>
+              <div class="time">${this.formatTime(msg.timestamp)}</div>
+            </div>
+          </div>
+        `).join('');
+        container.scrollTop = container.scrollHeight;
+      }
+
+      updateUsersList(users) {
+        const container = document.getElementById('usersList');
+        container.innerHTML = users.map(user => `
+          <div class="user">
+            <div class="user-avatar">${user.username[0].toUpperCase()}</div>
+            <span>${user.username}</span>
+          </div>
+        `).join('');
+      }
+
+      updateOnlineCount(count) {
+        document.getElementById('onlineCount').textContent = `${count} online`;
+      }
+
+      showLogin() {
+        document.getElementById('loginOverlay').style.display = 'flex';
+        document.getElementById('appContainer').style.display = 'none';
+      }
+
+      hideLogin() {
+        document.getElementById('loginOverlay').style.display = 'none';
+        document.getElementById('appContainer').style.display = 'flex';
+        document.getElementById('messageInput').focus();
+      }
+
+      escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      formatTime(timestamp) {
+        return new Date(timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      }
+    }
+
+    // Start app
+    const app = new VSCMessenger();
+  </script>
+</body>
+</html>
